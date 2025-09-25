@@ -1,46 +1,47 @@
 import express from "express";
-import upload from "../service/multer-service.js";
 import {
   createCategory,
   getCategories,
-  getCategoryById,
+getCategoryBySlug ,
   updateCategory,
   deleteCategory,
 } from "../controllers/categoryController.js";
 
 import { checkAdmin } from "../middleware/authcheck.js";
+import { uploadFields } from "../service/multer-service.js";
 
 const router = express.Router();
 
-// ✅ Create category (multiple images + single banner)
-router.post(
-  "/create",
-  checkAdmin,
-  upload.fields([
-    { name: "images", maxCount: 5 },      // ✅ array of images
-    { name: "bannerImage", maxCount: 2 }, // ✅ single banner
-  ]),
+
+router.post(  "/create",checkAdmin,uploadFields(
+    [
+      { name: "images", maxCount: 5 },    
+      { name: "bannerImage", maxCount: 1 },
+    ],
+    "categories" 
+  ),
   createCategory
 );
 
-// ✅ Get all categories
-router.get("/", getCategories);
+router.get("/all", getCategories);
 
-// ✅ Get single category
-router.get("/:id", getCategoryById);
 
-// ✅ Update category
+router.get("/:slug", getCategoryBySlug);
+
 router.put(
   "/:id",
   checkAdmin,
-  upload.fields([
-    { name: "images", maxCount: 5 },
-    { name: "bannerImage", maxCount: 1 },
-  ]),
+  uploadFields(
+    [
+      { name: "images", maxCount: 5 },   
+      { name: "bannerImage", maxCount: 1 },   
+    ],
+    "categories" 
+  ),
   updateCategory
 );
 
-// ✅ Delete category
+
 router.delete("/:id", checkAdmin, deleteCategory);
 
 export default router;

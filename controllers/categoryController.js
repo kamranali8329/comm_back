@@ -1,7 +1,8 @@
 import Category from "../models/category.js";
+import Product from "../models/product.js";
 import { createSlug } from "../utils/helper-functions.js";
 
-// ✅ Get all categories
+
 export const getCategories = async (req, res) => {
   try {
     const categories = await Category.find();
@@ -11,24 +12,38 @@ export const getCategories = async (req, res) => {
   }
 };
 
-// ✅ Get single category
-export const getCategoryById = async (req, res) => {
+export const getCategoryBySlug = async (req, res) => {
   try {
-    const category = await Category.findById(req.params.id);
+    const { slug } = req.params;
+
+    const category = await Category.findOne({ slug }).lean();
     if (!category) return res.status(404).json({ message: "Category not found" });
-    res.json(category);
+
+    // ✅ Fetch products in this category
+    const products = await Product.find({ category: category._id }).lean();
+
+    res.json({
+      ...category,
+      products, // include products
+    });
   } catch (error) {
+    console.error(`Error fetching category by slug "${req.params.slug}":`, error);
     res.status(500).json({ message: "Server Error", error });
   }
 };
 
-// ✅ Create category
+
 export const createCategory = async (req, res) => {
   try {
     const { name, description } = req.body;
-    console.log("repooooo",req.files);
-    const images = req.files?.images ? req.files.images.map((file) => file.path) :[];
-    const bannerImage = req.files?.bannerImage ? req.files.bannerImage[0].path : "";
+    
+    
+    if (!name) {
+      return res.status(400).json({ message: "Name is required" });
+    }
+    
+    const images = req.files?.images ? req.files.images.map((file) => '/' + file.path.replace(/\\/g, '/')) : [];
+    const bannerImage = req.files?.bannerImage ? req.files.bannerImage[0].path.replace(/\\/g, '/') : "";
 
     const slug = createSlug(name);
 
@@ -41,13 +56,15 @@ export const createCategory = async (req, res) => {
     });
 
     const savedCategory = await category.save();
+    console.log('Category created successfully:', savedCategory);
     res.status(201).json(savedCategory);
   } catch (error) {
-    res.status(400).json({ message: "Invalid Data", error });
+   
+    res.status(400).json({ message: "Already existed" });
   }
 };
 
-// ✅ Update category
+
 export const updateCategory = async (req, res) => {
   try {
     const { name, description } = req.body;
@@ -70,11 +87,11 @@ export const updateCategory = async (req, res) => {
     if (!updatedCategory) return res.status(404).json({ message: "Category not found" });
     res.json(updatedCategory);
   } catch (error) {
-    res.status(400).json({ message: "Update Failed", error });
+    res.status(400).json({ message: "already existed"  });
   }
 };
 
-// ✅ Delete category
+
 export const deleteCategory = async (req, res) => {
   try {
     const deletedCategory = await Category.findByIdAndDelete(req.params.id);

@@ -2,42 +2,60 @@ import multer from "multer";
 import path from "path";
 import fs from "fs";
 
-// ✅ Upload folder
-const uploadPath = "uploads/products";
 
-if (!fs.existsSync(uploadPath)) {
-  fs.mkdirSync(uploadPath);
-}
+const createUploadPath = (folder) => {
+  const uploadPath = path.join("uploads", folder);
 
-// ✅ Storage config
-const storage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    cb(null, uploadPath); // Save in "uploads/" folder
-  },
-  filename: function (req, file, cb) {
-    cb(
-      null,
-      file.fieldname + "-" + Date.now() + path.extname(file.originalname)
-    );
-  },
-});
-
-// ✅ File filter (only images allowed)
-const fileFilter = (req, file, cb) => {
-  const allowedTypes = /jpeg|jpg|png|gif/;
-  const ext = path.extname(file.originalname).toLowerCase();
-  if (allowedTypes.test(ext)) {
-    cb(null, true);
-  } else {
-    cb(new Error("Only images are allowed"), false);
+  if (!fs.existsSync("uploads")) {
+    fs.mkdirSync("uploads");
   }
+  if (!fs.existsSync(uploadPath)) {
+    fs.mkdirSync(uploadPath);
+  }
+
+  return uploadPath;
+};
+const makeUploader = (folder) => {
+  const storage = multer.diskStorage({
+    destination: function (req, file, cb) {
+      const uploadPath = createUploadPath(folder);
+      cb(null, uploadPath);
+    },
+    filename: function (req, file, cb) {
+      const safeName = file.originalname.replace(/\s+/g, "-").toLowerCase();
+      const uniqueName = Date.now() + "-" + safeName;
+      cb(null, uniqueName);
+    },
+  });
+
+  const fileFilter = (req, file, cb) => {
+    const allowedMimes = [
+      "image/jpeg",
+      "image/jpg",
+      "image/png",
+      "image/gif",
+      "image/webp",
+    ];
+    if (allowedMimes.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error(`Only images are allowed. Got: ${file.mimetype}`), false);
+    }
+  };
+
+  return multer({
+    storage,
+    fileFilter,
+    limits: { fileSize: 5 * 1024 * 1024 }, // 5MB max
+  });
 };
 
-// ✅ Multer upload instance
-const upload = multer({
-  storage: storage,
-  fileFilter: fileFilter,
-  // limits: { fileSize: 2 * 1024 * 1024 }, // 2MB max
-});
+// Exported helpers
+export const uploadSingle = (fieldName, folder = "general") =>
+  makeUploader(folder).single(fieldName);
 
-export default upload;
+export const uploadArray = (fieldName, maxCount = 10, folder = "general") =>
+  makeUploader(folder).array(fieldName, maxCount);
+
+export const uploadFields = (fields, folder = "general") =>
+  makeUploader(folder).fields(fields);

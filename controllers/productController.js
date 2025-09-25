@@ -1,5 +1,36 @@
+import Category from "../models/category.js";
 import Product from "../models/product.js";
 import { createSlug } from "../utils/helper-functions.js";
+
+
+
+
+
+
+export const getProductsByCategory = async (req, res) => {
+  try {
+    const { slug } = req.params;
+const category = await Category.findOne({ slug: slug });
+ console.log('categorycategorycategory',category)
+    const products = await Product.find({category: category?._id});
+
+    res.json(products);
+  } catch (error) {
+    res.status(500).json({ message: "Server error", error });
+  }
+};
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 export const getProducts = async (req, res) => {
@@ -12,10 +43,18 @@ export const getProducts = async (req, res) => {
 };
 
 
-export const getProductById = async (req, res) => {
+export const getProductBySlug = async (req, res) => {
   try {
-    const product = await Product.findById(req.params.id);
-    if (!product) return res.status(404).json({ message: "Product not found" });
+    const { slug } = req.params;
+    const product = await Product.findOne({ slug }).populate({
+      path: "category",
+      select: "name slug",
+    });
+
+    if (!product) {
+      return res.status(404).json({ message: "Product not found" });
+    }
+
     res.json(product);
   } catch (error) {
     res.status(500).json({ message: "Server Error", error });
@@ -23,12 +62,17 @@ export const getProductById = async (req, res) => {
 };
 
 
+
 export const createProduct = async (req, res) => {
   try {
+  
     const { name, price, category, description, stock } = req.body;
-
     
-    const images = req.files ? req.files.map((file) => file.path) : [];
+    if (!name) {
+      return res.status(400).json({ message: "Name is required" });
+    }
+    console.log("requested",req.files)
+    const images = req.files ? req.files.map((file) => '/' + file.path.replace(/\\/g, '/')) : [];
 
     const slug = createSlug(name);
 
@@ -43,46 +87,47 @@ export const createProduct = async (req, res) => {
     });
 
     const savedProduct = await product.save();
+    console.log('Product created successfully:', savedProduct);
     res.status(201).json(savedProduct);
   } catch (error) {
-    res.status(400).json({ message: "Invalid Data", error });
+    res.status(400).json({ message: "product already exist." });
   }
 };
 
 
 export const updateProduct = async (req, res) => {
   try {
-    const { name, price, category, description, stock } = req.body;
-
-  
-    const images = req.files ? req.files.map((file) => file.path) : undefined;
+    const { name, price, category, description, stock } = req.body || {};
 
     const updateData = {
-      name,
-      price,
-      category,
-      description,
-      stock,
+      ...(name && { name, slug: createSlug(name) }),
+      ...(price && { price }),
+      ...(category && { category }),
+      ...(description && { description }),
+      ...(stock && { stock }),
     };
 
-    if (name) {
-      updateData.slug = createSlug(name);
-    }
 
-    if (images && images.length > 0) {
-      updateData.images = images;
+    if (req.files?.length) {
+      updateData.images =  req.files.map((file) => file.path);
     }
 
     const updatedProduct = await Product.findByIdAndUpdate(
       req.params.id,
       updateData,
-      { new: true }
+      { new: true, runValidators: true }
     );
 
-    if (!updatedProduct) return res.status(404).json({ message: "Product not found" });
-    res.json(updatedProduct);
+    if (!updatedProduct) {
+      return res.status(404).json({ message: "Product not found" });
+    }
+
+    res.json({
+      message: "Product updated successfully",
+      product: updatedProduct,
+    });
   } catch (error) {
-    res.status(400).json({ message: "Update Failed", error });
+    res.status(400).json({ message: "already existed"});
   }
 };
 
