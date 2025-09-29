@@ -4,9 +4,14 @@ import Cart from "../models/cart.js";
 
 export const createOrder = async (req, res) => {
   try {
-    //  console.log("REQ.USER:", req.user); 
+   if (!req.user) {
+      return res.status(401).json({ message: "user not register in E_Commerce Hub" });
+    }
     const userId = req.user.id; 
     const { billDetail } = req.body;
+     if (!billDetail || !billDetail.firstname || !billDetail.address || !billDetail.city || !billDetail.phonenumber || !billDetail.mail) {
+      return res.status(400).json({ message: "required all fields" });
+    };
     const cart = await Cart.findOne({ userid: userId }).populate("items.productid");
     if (!cart || cart.items.length === 0) {
       return res.status(400).json({ message: "Cart is empty" });
