@@ -10,6 +10,7 @@ import productRoutes from "./routes/productRoutes.js";
 import categoryRoutes from "./routes/categoryRoutes.js";
 import cartRoutes from "./routes/cartRoutes.js";
 import wishRoutes from "./routes/wishRoute.js";
+import orderRoutes from "./routes/orderRoutes.js";
 dotenv.config();
 
 const app = express();
@@ -29,7 +30,7 @@ app.use("/api/products", productRoutes);
 app.use("/api/categories", categoryRoutes);
 app.use("/api/cart",cartRoutes);
 app.use("/api/wish", wishRoutes);
-
+app.use("/api/order", orderRoutes);
 mongoose
   .connect(
     "mongodb+srv://kamranali8329:OqXZ9REpZCHoIW6o@cluster0.4fxngpx.mongodb.net/",
