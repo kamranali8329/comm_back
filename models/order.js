@@ -23,6 +23,7 @@ const orderSchema = new mongoose.Schema(
       city: String,
       phonenumber: String,
       mail: String,
+      paymentmethod: String,
     },
     totalprice: {
       type: Number,
