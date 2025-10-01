@@ -3,10 +3,6 @@ import Product from "../models/product.js";
 import { createSlug } from "../utils/helper-functions.js";
 
 
-
-
-
-
 export const getProductsByCategory = async (req, res) => {
   try {
     const { slug } = req.params;
@@ -20,27 +16,25 @@ const category = await Category.findOne({ slug: slug });
   }
 };
 
-
-
-
-
-
-
-
-
-
-
-
-
-
 export const getProducts = async (req, res) => {
   try {
     const products = await Product.find();
-    res.json(products);
+
+    // base url dynamic bana lo
+    const baseURL = `${req.protocol}://${req.get("host")}`;
+
+    // response ko modify karo
+    const updatedProducts = products.map((product) => ({
+      ...product._doc,
+      images: product.images.map((img) => `${baseURL}${img}`),
+    }));
+
+    res.json(updatedProducts);
   } catch (error) {
     res.status(500).json({ message: "Server Error", error });
   }
 };
+
 
 
 export const getProductBySlug = async (req, res) => {
@@ -55,11 +49,20 @@ export const getProductBySlug = async (req, res) => {
       return res.status(404).json({ message: "Product not found" });
     }
 
-    res.json(product);
+    const baseURL = `${req.protocol}://${req.get("host")}`;
+
+    // response modify karo
+    const updatedProduct = {
+      ...product._doc,
+      images: product.images.map((img) => `${baseURL}${img}`),
+    };
+
+    res.json(updatedProduct);
   } catch (error) {
     res.status(500).json({ message: "Server Error", error });
   }
 };
+
 
 
 
