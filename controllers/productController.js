@@ -19,11 +19,7 @@ const category = await Category.findOne({ slug: slug });
 export const getProducts = async (req, res) => {
   try {
     const products = await Product.find();
-
-    // base url dynamic bana lo
     const baseURL = `${req.protocol}://${req.get("host")}`;
-
-    // response ko modify karo
     const updatedProducts = products.map((product) => ({
       ...product._doc,
       images: product.images.map((img) => `${baseURL}${img}`),
@@ -50,8 +46,6 @@ export const getProductBySlug = async (req, res) => {
     }
 
     const baseURL = `${req.protocol}://${req.get("host")}`;
-
-    // response modify karo
     const updatedProduct = {
       ...product._doc,
       images: product.images.map((img) => `${baseURL}${img}`),
