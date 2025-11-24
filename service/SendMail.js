@@ -3,7 +3,6 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
-// Validate environment variables
 if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
   console.error("❌ Missing email credentials in environment variables");
   console.log("EMAIL_USER:", process.env.EMAIL_USER ? "✅ Set" : "❌ Missing");
@@ -34,6 +33,6 @@ export const sendOTP = async (to, otp) => {
     console.log("✅ OTP Email sent to", to);
   } catch (error) {
     console.error("❌ Error sending email:", error);
-    throw error; // so controller can handle it
+    throw error; 
   }
 };
